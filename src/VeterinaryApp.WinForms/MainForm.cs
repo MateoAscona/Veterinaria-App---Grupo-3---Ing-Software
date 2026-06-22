@@ -90,6 +90,12 @@ public sealed class MainForm : Form
     private void ShowPlaceholder(string title)
     {
         _contentPanel.Controls.Clear();
+        if (string.Equals(title, "Inicio", StringComparison.Ordinal))
+        {
+            _contentPanel.Controls.Add(BuildHomeReadme());
+            return;
+        }
+
         var label = new Label
         {
             Dock = DockStyle.Fill,
@@ -99,6 +105,103 @@ public sealed class MainForm : Form
         };
         _contentPanel.Controls.Add(label);
     }
+
+    private Control BuildHomeReadme()
+    {
+        var scroll = new Panel
+        {
+            Dock = DockStyle.Fill,
+            AutoScroll = true
+        };
+
+        var container = new TableLayoutPanel
+        {
+            Dock = DockStyle.Top,
+            AutoSize = true,
+            ColumnCount = 1,
+            Padding = new Padding(0, 0, 24, 24)
+        };
+        container.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
+
+        AddHomeSection(container, CreateTitleLabel("Sistema de Gestión Veterinaria"));
+        AddHomeSection(container, CreateBodyLabel("Aplicación de escritorio creada para centralizar la operación diaria de una veterinaria y reducir el manejo manual de la información."));
+
+        AddHomeSection(container, CreateSectionTitle("Propósito del proyecto"));
+        AddHomeSection(container, CreateBulletList(
+            "Centralizar la gestión de clientes, mascotas, turnos, consultas médicas, ventas y productos.",
+            "Mejorar la trazabilidad del historial clínico de cada mascota.",
+            "Reducir errores administrativos y agilizar el acceso a la información clínica y comercial."));
+
+        AddHomeSection(container, CreateSectionTitle("Cómo fue construido"));
+        AddHomeSection(container, CreateBulletList(
+            "Desarrollado con .NET 8 y Windows Forms como aplicación de escritorio.",
+            "Arquitectura separada en capas: Domain, Application, Infrastructure y WinForms.",
+            "Persistencia local con SQLite y datos demo para facilitar la evaluación funcional."));
+
+        AddHomeSection(container, CreateSectionTitle("Alcance principal"));
+        AddHomeSection(container, CreateBulletList(
+            "ABM de clientes, mascotas, productos, proveedores y usuarios.",
+            "Gestión de turnos, consultas médicas e historial clínico por mascota.",
+            "Registro de ventas y control de stock con descuento automático por venta o uso en consulta.",
+            "Búsqueda de clientes, mascotas e historial clínico."));
+
+        AddHomeSection(container, CreateSectionTitle("Integrantes"));
+        AddHomeSection(container, CreateBulletList(
+            "Mateo Ascona",
+            "Ariel Luna",
+            "Luis Barreto",
+            "David Baca",
+            "Alan Rusch"));
+
+        AddHomeSection(container, CreateSectionTitle("Notas del proyecto"));
+        AddHomeSection(container, CreateBulletList(
+            "La aplicación funciona de manera local y no incluye acceso web ni móvil.",
+            "No contempla facturación electrónica, integraciones externas ni reportes avanzados.",
+            "La base de datos se almacena localmente y se inicializa con datos demo si está vacía."));
+
+        scroll.Controls.Add(container);
+        return scroll;
+    }
+
+    private static void AddHomeSection(TableLayoutPanel container, Control control)
+    {
+        container.Controls.Add(control, 0, container.RowCount);
+        container.RowCount++;
+    }
+
+    private static Label CreateTitleLabel(string text) => new()
+    {
+        AutoSize = true,
+        Margin = new Padding(0, 0, 0, 10),
+        Font = new Font(FontFamily.GenericSansSerif, 22, FontStyle.Bold),
+        Text = text
+    };
+
+    private static Label CreateSectionTitle(string text) => new()
+    {
+        AutoSize = true,
+        Margin = new Padding(0, 18, 0, 6),
+        Font = new Font(FontFamily.GenericSansSerif, 13, FontStyle.Bold),
+        Text = text
+    };
+
+    private static Label CreateBodyLabel(string text) => new()
+    {
+        AutoSize = true,
+        MaximumSize = new Size(1000, 0),
+        Margin = new Padding(0, 0, 0, 4),
+        Font = new Font(FontFamily.GenericSansSerif, 11),
+        Text = text
+    };
+
+    private static Label CreateBulletList(params string[] items) => new()
+    {
+        AutoSize = true,
+        MaximumSize = new Size(1000, 0),
+        Margin = new Padding(0, 0, 0, 4),
+        Font = new Font(FontFamily.GenericSansSerif, 10),
+        Text = string.Join(Environment.NewLine, items.Select(item => $"• {item}"))
+    };
 
     private static string ObtenerNombreRol(string role) => role switch
     {
