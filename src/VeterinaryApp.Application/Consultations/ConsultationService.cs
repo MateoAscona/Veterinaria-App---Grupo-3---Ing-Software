@@ -205,7 +205,6 @@ public sealed class ConsultationService(
             {
                 ConsultationId = consultation.Id,
                 ProductId = usage.ProductId,
-                Product = productsById[usage.ProductId],
                 Quantity = usage.Quantity
             })
             .ToList();

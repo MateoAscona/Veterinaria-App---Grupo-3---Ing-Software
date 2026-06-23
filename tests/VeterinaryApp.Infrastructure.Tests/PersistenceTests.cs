@@ -1349,6 +1349,74 @@ public sealed class PersistenceTests
     }
 
     [Fact]
+    public async Task ConsultationService_SaveAsync_AllowsMultipleProductsSharingSupplier()
+    {
+        await using var context = CreateContext();
+        var doctor = await SeedVeterinarianAsync(context, "dr.shared", "Dr. Shared");
+        var client = await SeedClientAsync(context, "Margaret Hamilton");
+        context.Pets.Add(new Pet { Name = "Pixel", Species = "Dog", ClientId = client.Id, Sex = PetSex.Female });
+
+        var sharedType = new ProductType { Description = "Shared type" };
+        var sharedSupplier = new Supplier { Name = "Shared supplier" };
+        context.ProductTypes.Add(sharedType);
+        context.Suppliers.Add(sharedSupplier);
+        await context.SaveChangesAsync();
+
+        context.Products.AddRange(
+            new Product
+            {
+                Description = "Bandage",
+                ProductTypeId = sharedType.Id,
+                SupplierId = sharedSupplier.Id,
+                CostPrice = 1m,
+                SalePrice = 2m,
+                CurrentStock = 10,
+                MinimumStock = 0
+            },
+            new Product
+            {
+                Description = "Syringe",
+                ProductTypeId = sharedType.Id,
+                SupplierId = sharedSupplier.Id,
+                CostPrice = 1m,
+                SalePrice = 2m,
+                CurrentStock = 10,
+                MinimumStock = 0
+            });
+        await context.SaveChangesAsync();
+
+        var pet = await context.Pets.SingleAsync(model => model.Name == "Pixel");
+        var products = await context.Products.OrderBy(product => product.Id).ToListAsync();
+
+        var service = new ConsultationService(
+            new ConsultationRepository(context),
+            new AppointmentRepository(context),
+            new PetRepository(context),
+            new ProductRepository(context),
+            new UserRepository(context),
+            SignedIn("Veterinarian"),
+            new PermissionService());
+
+        var result = await service.SaveAsync(new SaveConsultationRequest(
+            null,
+            pet.Id,
+            null,
+            doctor.Id,
+            new DateTime(2026, 6, 29, 16, 0, 0),
+            "Post-op care",
+            null,
+            null,
+            null,
+            120m,
+            [
+                new SaveConsultationProductUsage(products[0].Id, 1),
+                new SaveConsultationProductUsage(products[1].Id, 1)
+            ]));
+
+        Assert.True(result.Succeeded);
+    }
+
+    [Fact]
     public async Task ConsultationRepository_ReloadsAndSearchesWithHydratedRelationsAcrossContextRestart()
     {
         var databasePath = Path.Combine(Path.GetTempPath(), $"{Guid.NewGuid():N}.db");
